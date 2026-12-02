@@ -77,6 +77,21 @@ export function mascararCpfCnpj(valor: string | null | undefined): string {
   return mascarado
 }
 
+export type SituacaoDocumentoNota = 'vazio' | 'valido' | 'incompleto' | 'invalido'
+
+/**
+ * Situação do que o operador digitou no campo da nota.
+ * Até 13 dígitos sem ser um CPF válido ainda pode ser um CNPJ em digitação ("incompleto").
+ */
+export function situacaoDocumentoNota(
+  valor: string | null | undefined,
+): SituacaoDocumentoNota {
+  const digitos = normalizarDocumentoNota(valor)
+  if (digitos.length === 0) return 'vazio'
+  if (resolverDocumentoNota(digitos).ok) return 'valido'
+  return digitos.length < 14 ? 'incompleto' : 'invalido'
+}
+
 export function resolverDocumentoNota(
   valor: string | null | undefined,
 ): { ok: true; documento: string | null } | { ok: false; motivo: string } {

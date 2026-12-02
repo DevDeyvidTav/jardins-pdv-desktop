@@ -159,15 +159,18 @@ export function criarImprimirPedido(
     const consultarCategoria = comCacheDeCategoria(consultarNomeCategoria)
     const consultarSetor = comCacheDeCategoria(consultarSetorCategoria)
     const itensAtivos = resumo.itens.filter(itemPedidoEstaAtivo)
+    const itensCozinhaAtivos =
+      tipo === TIPO_DOCUMENTO_IMPRESSAO.COMANDA
+        ? itensAtivos.filter(
+            (item) => !itemPedidoNaoEntraNaComanda(item, consultarCategoria, consultarSetor),
+          )
+        : []
+    const itensNovosComanda = itensCozinhaAtivos.filter((item) => !itemPedidoEnviadoCozinha(item))
     const resumoDocumento =
       tipo === TIPO_DOCUMENTO_IMPRESSAO.COMANDA
         ? {
             ...resumo,
-            itens: resumo.itens.filter(
-              (item) =>
-                !itemPedidoNaoEntraNaComanda(item, consultarCategoria, consultarSetor) &&
-                !itemPedidoEnviadoCozinha(item),
-            ),
+            itens: itensNovosComanda,
           }
         : resumo
     const itensParaImprimir = resumoDocumento.itens.filter(itemPedidoEstaAtivo)
@@ -175,16 +178,17 @@ export function criarImprimirPedido(
     if (itensAtivos.length === 0 || itensParaImprimir.length === 0) {
       const soItensJaEnviados =
         tipo === TIPO_DOCUMENTO_IMPRESSAO.COMANDA &&
-        itensAtivos.some(
-          (item) =>
-            !itemPedidoNaoEntraNaComanda(item, consultarCategoria, consultarSetor) &&
-            itemPedidoEnviadoCozinha(item),
-        )
+        itensCozinhaAtivos.length > 0 &&
+        itensNovosComanda.length === 0
+      const soForaDaComanda =
+        tipo === TIPO_DOCUMENTO_IMPRESSAO.COMANDA &&
+        itensAtivos.length > 0 &&
+        itensCozinhaAtivos.length === 0
       throw new ErroImpressao(
         CODIGOS_ERRO_IMPRESSAO.PEDIDO_SEM_ITENS,
         soItensJaEnviados
           ? 'Nao ha itens novos para a cozinha. A comanda anterior ja foi enviada.'
-          : tipo === TIPO_DOCUMENTO_IMPRESSAO.COMANDA && itensAtivos.length > 0
+          : soForaDaComanda
             ? 'Nao ha itens de cozinha para imprimir. Bebidas nao saem na comanda.'
             : 'O pedido nao tem itens para imprimir.',
       )
@@ -224,6 +228,7 @@ export function criarImprimirPedido(
         mesa,
         consultarSetor,
         setor,
+        'NOVO',
       )
       const linhas = montarComanda(documentoComanda)
       const destino = resolverDestinoSetor(setorComandaParaImpressao(setor))
@@ -245,7 +250,11 @@ export function criarImprimirPedido(
       }
     })
 
-    marcarItensComanda(itensParaImprimir.map((item) => item.id))
+    marcarItensComanda(
+      tipo === TIPO_DOCUMENTO_IMPRESSAO.COMANDA
+        ? itensNovosComanda.map((item) => item.id)
+        : itensParaImprimir.map((item) => item.id),
+    )
     return combinarResultadosImpressao(resultados, tipo)
   }
 }

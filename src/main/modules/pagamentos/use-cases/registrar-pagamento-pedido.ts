@@ -36,7 +36,7 @@ import {
   criarPagamentoPedidoRepository,
   type PagamentoPedidoRepository,
 } from '../repositories/pagamento-pedido.repository'
-import { registrarErro } from '../../../logging/logger'
+import { registrarErro, registrarInfo } from '../../../logging/logger'
 import { OPERACAO_SYNC } from '@shared/types/sincronizacao'
 import { registrarEventoPedidoSync } from '../../sincronizacao/services/registrar-evento-pedido'
 import { registrarAcaoAuditoria } from '../../sincronizacao/services/registrar-acao-auditoria'
@@ -73,6 +73,7 @@ export function criarRegistrarPagamentoPedido(
     }
 
     const conexao = obterConexao()
+    const inicioMs = Date.now()
 
     try {
       const resultado = executarEmTransacaoImediata(conexao, () => {
@@ -270,16 +271,46 @@ export function criarRegistrarPagamentoPedido(
       })
 
       persistirConexaoBanco(conexao)
+      registrarInfo('Pagamento de mesa registrado', {
+        operacao: 'pagamento.registrar',
+        pedidoId: resultado.pedidoId,
+        duracaoMs: Date.now() - inicioMs,
+        finalizou: resultado.valorRestanteCentavos === 0,
+      })
 
       return {
         ...resultado,
         pagamentos: repositorioPagamento.listarPorPedido(resultado.pedidoId),
       }
     } catch (erro) {
+      const mensagem = erro instanceof Error ? erro.message : String(erro)
+      const travou =
+        /SQLITE_BUSY|database is locked|cannot start a transaction within a transaction/i.test(
+          mensagem,
+        )
+      if (travou) {
+        registrarErro(
+          'Fechamento de mesa travou e pode ser tentado de novo',
+          {
+            operacao: 'pagamento.registrar',
+            pedidoId: entrada.pedidoId,
+            duracaoMs: Date.now() - inicioMs,
+          },
+          erro,
+        )
+        throw new ErroPedidos(
+          CODIGOS_ERRO_PEDIDOS.ENTRADA_INVALIDA,
+          'O fechamento travou por um instante. Tente de novo, sem fechar o sistema.',
+        )
+      }
       if (!(erro instanceof ErroPedidos)) {
         registrarErro(
           'Falha ao registrar pagamento',
-          { operacao: 'pagamento.registrar', pedidoId: entrada.pedidoId },
+          {
+            operacao: 'pagamento.registrar',
+            pedidoId: entrada.pedidoId,
+            duracaoMs: Date.now() - inicioMs,
+          },
           erro,
         )
       }

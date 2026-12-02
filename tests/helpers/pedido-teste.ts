@@ -16,6 +16,7 @@ import { criarAlterarQuantidadeItemPedido } from '../../src/main/modules/pedidos
 import { criarDefinirObservacaoItemPedido } from '../../src/main/modules/pedidos/use-cases/definir-observacao-item-pedido'
 import { criarCancelarItemPedido } from '../../src/main/modules/pedidos/use-cases/cancelar-item-pedido'
 import { criarCancelarPedido } from '../../src/main/modules/pedidos/use-cases/cancelar-pedido'
+import { criarExcluirPedido } from '../../src/main/modules/pedidos/use-cases/excluir-pedido'
 import { criarInativarProduto } from '../../src/main/modules/produtos/use-cases/inativar-produto'
 import { criarPagamentoPedidoRepository } from '../../src/main/modules/pagamentos/repositories/pagamento-pedido.repository'
 import { criarRegistrarPagamentoPedido } from '../../src/main/modules/pagamentos/use-cases/registrar-pagamento-pedido'
@@ -57,6 +58,7 @@ export async function prepararAmbientePedidos() {
   )
   const cancelarItemPedido = criarCancelarItemPedido(repositorioPedido, repositorioItem)
   const cancelarPedido = criarCancelarPedido(repositorioPedido, repositorioMesa, repositorioItem)
+  const excluirPedido = criarExcluirPedido(repositorioPedido, repositorioMesa)
   const registrarPagamentoPedido = criarRegistrarPagamentoPedido(
     repositorioPedido, repositorioItem, repositorioSessao, repositorioMesa, repositorioPagamento,
   )
@@ -97,6 +99,7 @@ export async function prepararAmbientePedidos() {
     cancelarItemPedido,
     removerItemPedido: cancelarItemPedido,
     cancelarPedido,
+    excluirPedido,
     registrarPagamentoPedido,
     inativarProduto,
     criarMesasPorIntervalo,

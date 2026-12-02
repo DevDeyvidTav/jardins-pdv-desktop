@@ -6,6 +6,7 @@ import {
   type FormaPagamento,
 } from '@shared/types/pagamento-pedido'
 import { converterReaisParaCentavos, formatarMoeda } from '@shared/utils/moeda'
+import { mascararCpfCnpj } from '@shared/utils/cpf'
 import { CamposTrocoDinheiro } from '../../pagamentos/components/campos-troco-dinheiro'
 import type { UseClientesResultado } from '../hooks/use-clientes'
 import './clientes.css'
@@ -46,7 +47,7 @@ export function ClientesPage({ clientes }: ClientesPageProps) {
   useEffect(() => {
     setNome(selecionado?.nome ?? '')
     setTelefone(selecionado?.telefone ?? '')
-    setDocumento(selecionado?.documento ?? '')
+    setDocumento(mascararCpfCnpj(selecionado?.documento ?? ''))
     setEndereco(selecionado?.endereco ?? '')
     setLiberaTalao(selecionado?.liberaTalao ?? false)
     setErroFormulario(null)
@@ -232,7 +233,10 @@ export function ClientesPage({ clientes }: ClientesPageProps) {
               <input
                 data-testid="campo-documento-cliente"
                 value={documento}
-                onChange={(evento) => setDocumento(evento.target.value)}
+                onChange={(evento) => setDocumento(mascararCpfCnpj(evento.target.value))}
+                inputMode="numeric"
+                maxLength={18}
+                placeholder="CPF ou CNPJ"
               />
             </label>
             <label className="formulario-cliente__campo">

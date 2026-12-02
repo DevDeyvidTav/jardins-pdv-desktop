@@ -6,8 +6,11 @@ import {
 } from '@shared/types/pagamento-pedido'
 import { converterReaisParaCentavos, formatarMoeda } from '@shared/utils/moeda'
 import { resolverValorDinheiro } from '@shared/utils/resolver-pagamento-parcial'
-import { cedulasAtalhoParaRecebido } from '@shared/utils/troco-dinheiro'
-import { mascararCpfCnpj, normalizarDocumentoNota } from '@shared/utils/cpf'
+import {
+  mascararCpfCnpj,
+  normalizarDocumentoNota,
+  situacaoDocumentoNota,
+} from '@shared/utils/cpf'
 
 interface SolicitacaoFiscalFormulario {
   solicitado: boolean
@@ -55,6 +58,13 @@ export function FormularioPagamentoPedido({
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [cpfLocal, setCpfLocal] = useState(mascararCpfCnpj(fiscal?.cpf ?? ''))
+  const [documentoTocado, setDocumentoTocado] = useState(false)
+  const situacaoDocumento = situacaoDocumentoNota(cpfLocal)
+  const documentoPendente =
+    Boolean(fiscal?.solicitado) &&
+    (situacaoDocumento === 'incompleto' || situacaoDocumento === 'invalido')
+  const mostrarAvisoDocumento =
+    documentoPendente && (documentoTocado || situacaoDocumento === 'invalido')
 
   useEffect(() => {
     setCpfLocal(mascararCpfCnpj(fiscal?.cpf ?? ''))
@@ -77,6 +87,13 @@ export function FormularioPagamentoPedido({
 
   async function confirmar(evento: FormEvent) {
     evento.preventDefault()
+
+    if (documentoPendente) {
+      setDocumentoTocado(true)
+      setErro('CPF ou CNPJ da nota incompleto ou invalido. Corrija ou apague o campo.')
+      return
+    }
+
     const valorDigitado = converterReaisParaCentavos(valor)
 
     if (valorDigitado === null || valorDigitado <= 0) {
@@ -151,8 +168,6 @@ export function FormularioPagamentoPedido({
   const restanteAposPagamento =
     valorDestePagamento != null ? Math.max(0, totalCentavos - valorDestePagamento) : null
   const ehParcial = restanteAposPagamento != null && restanteAposPagamento > 0
-  const atalhosDinheiro =
-    ehDinheiro && totalCentavos > 0 ? cedulasAtalhoParaRecebido(totalCentavos) : []
 
   return (
     <form
@@ -180,7 +195,7 @@ export function FormularioPagamentoPedido({
           </select>
         </label>
         <label className="formulario-pagamento__campo">
-          {ehDinheiro ? 'Valor' : 'Deste pagamento'}
+          {ehDinheiro ? 'Valor recebido' : 'Deste pagamento'}
           <input
             data-testid="campo-valor-pagamento"
             value={valor}
@@ -200,29 +215,6 @@ export function FormularioPagamentoPedido({
             disabled={enviando}
           />
         ) : null}
-        {ehDinheiro && totalCentavos > 0 ? (
-          <div className="formulario-pagamento__atalhos" data-testid="atalhos-troco">
-            <button
-              type="button"
-              data-testid="atalho-sem-troco"
-              disabled={enviando}
-              onClick={() => setValor(formatarCentavosParaInput(totalCentavos))}
-            >
-              Sem troco
-            </button>
-            {atalhosDinheiro.map((cedula) => (
-              <button
-                key={cedula}
-                type="button"
-                data-testid={`atalho-cedula-${cedula}`}
-                disabled={enviando}
-                onClick={() => setValor(formatarCentavosParaInput(cedula))}
-              >
-                {formatarMoeda(cedula)}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
       {fiscal ? (
         <div className="formulario-pagamento__fiscal" data-testid="bloco-fiscal-nfce">
@@ -231,7 +223,14 @@ export function FormularioPagamentoPedido({
               type="checkbox"
               data-testid="campo-emitir-nfce"
               checked={fiscal.solicitado}
-              onChange={(evento) => fiscal.onChange(evento.target.checked, cpfLocal)}
+              onChange={(evento) =>
+                fiscal.onChange(
+                  evento.target.checked,
+                  situacaoDocumento === 'valido'
+                    ? normalizarDocumentoNota(cpfLocal)
+                    : '',
+                )
+              }
               disabled={enviando}
             />
             Emitir NFC-e
@@ -243,17 +242,30 @@ export function FormularioPagamentoPedido({
               onChange={(evento) => {
                 const mascarado = mascararCpfCnpj(evento.target.value)
                 setCpfLocal(mascarado)
-                const digitos = normalizarDocumentoNota(mascarado)
-                if (digitos.length === 0 || digitos.length === 11 || digitos.length === 14) {
-                  fiscal.onChange(true, digitos)
+                setErro(null)
+                // So envia ao pedido quando o documento esta vazio ou completo e valido.
+                // Enquanto digita (ex.: 11 digitos de um CNPJ) nao dispara erro; o envio
+                // do pagamento fica bloqueado ate o campo ficar valido ou vazio.
+                const situacao = situacaoDocumentoNota(mascarado)
+                if (situacao === 'vazio' || situacao === 'valido') {
+                  fiscal.onChange(true, normalizarDocumentoNota(mascarado))
                 }
               }}
+              onBlur={() => setDocumentoTocado(true)}
+              aria-invalid={mostrarAvisoDocumento}
               placeholder="CPF ou CNPJ na nota (opcional)"
               inputMode="numeric"
               maxLength={18}
               disabled={enviando}
               aria-label="CPF ou CNPJ na nota"
             />
+          ) : null}
+          {mostrarAvisoDocumento ? (
+            <p role="status" data-testid="aviso-documento-nota">
+              {situacaoDocumento === 'invalido'
+                ? 'CNPJ invalido. Confira os digitos.'
+                : 'CPF ou CNPJ incompleto ou invalido.'}
+            </p>
           ) : null}
           {fiscal.aviso ? (
             <p data-testid="aviso-fiscal-nfce">{fiscal.aviso}</p>

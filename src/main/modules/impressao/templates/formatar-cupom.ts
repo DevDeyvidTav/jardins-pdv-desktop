@@ -121,12 +121,11 @@ export function linhasItemComanda(item: {
   nome: string
   detalhes: string[]
   observacao: string | null
+  destaque?: string | null
 }): string[] {
   const larguraContinuacao = LARGURA_CUPOM - INDENTACAO_ITEM_CUPOM.length
-  const linhas = quebrarTexto(
-    `${item.quantidade}x ${item.nome.toUpperCase()}`,
-    LARGURA_CUPOM,
-  )
+  const linhas = item.destaque ? [`${item.destaque.toUpperCase()}`] : []
+  linhas.push(...quebrarTexto(`${item.quantidade}x ${item.nome.toUpperCase()}`, LARGURA_CUPOM))
 
   for (const detalhe of item.detalhes) {
     for (const parte of quebrarTexto(`- ${detalhe}`, larguraContinuacao)) {

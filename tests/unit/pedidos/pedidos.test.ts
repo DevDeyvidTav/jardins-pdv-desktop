@@ -403,6 +403,85 @@ describe('pedidos', () => {
     expect(mesa?.status).toBe(STATUS_MESA.LIVRE)
   })
 
+  it('exclui pedido vazio de mesa e libera a mesa', async () => {
+    const ambiente = await prepararAmbientePedidos()
+    encerrarBanco = ambiente.encerrar
+
+    const pedido = ambiente.criarPedidoMesa({ mesaId: ambiente.mesa.id })
+    expect(ambiente.repositorioMesa.buscarPorId(ambiente.mesa.id)?.status).toBe(
+      STATUS_MESA.OCUPADA,
+    )
+
+    ambiente.excluirPedido({ pedidoId: pedido.id })
+
+    expect(ambiente.repositorioPedido.buscarPorId(pedido.id)).toBeNull()
+    expect(ambiente.repositorioMesa.buscarPorId(ambiente.mesa.id)?.status).toBe(
+      STATUS_MESA.LIVRE,
+    )
+  })
+
+  it('libera a mesa ao excluir pedido cujos itens foram todos cancelados', async () => {
+    const ambiente = await prepararAmbientePedidos()
+    encerrarBanco = ambiente.encerrar
+
+    const pedido = ambiente.criarPedidoMesa({ mesaId: ambiente.mesa.id })
+    const resumo = ambiente.adicionarItemPedido({
+      pedidoId: pedido.id,
+      produtoId: ambiente.produto.id,
+      quantidade: 1,
+    })
+    const itemId = resumo.itens[0]!.id
+    ambiente.repositorioItem.marcarEnviadosCozinha([itemId])
+    ambiente.cancelarItemPedido({
+      pedidoId: pedido.id,
+      itemId,
+      motivoCancelamento: 'Cliente desistiu',
+    })
+
+    // Cancelar o ultimo item nao libera a mesa sozinho: a liberacao e a exclusao do pedido vazio.
+    expect(ambiente.repositorioMesa.buscarPorId(ambiente.mesa.id)?.status).toBe(
+      STATUS_MESA.OCUPADA,
+    )
+
+    ambiente.excluirPedido({ pedidoId: pedido.id })
+
+    expect(ambiente.repositorioPedido.buscarPorId(pedido.id)).toBeNull()
+    expect(ambiente.repositorioItem.listarPorPedido(pedido.id, false)).toHaveLength(0)
+    expect(ambiente.repositorioMesa.buscarPorId(ambiente.mesa.id)?.status).toBe(
+      STATUS_MESA.LIVRE,
+    )
+  })
+
+  it('nao exclui pedido que ainda tem item ativo', async () => {
+    const ambiente = await prepararAmbientePedidos()
+    encerrarBanco = ambiente.encerrar
+
+    const pedido = ambiente.criarPedidoMesa({ mesaId: ambiente.mesa.id })
+    ambiente.adicionarItemPedido({
+      pedidoId: pedido.id,
+      produtoId: ambiente.produto.id,
+      quantidade: 1,
+    })
+
+    expect(() => ambiente.excluirPedido({ pedidoId: pedido.id })).toThrow(
+      expect.objectContaining({ codigo: CODIGOS_ERRO_PEDIDOS.PEDIDO_POSSUI_ITENS }),
+    )
+    expect(ambiente.repositorioPedido.buscarPorId(pedido.id)).not.toBeNull()
+    expect(ambiente.repositorioMesa.buscarPorId(ambiente.mesa.id)?.status).toBe(
+      STATUS_MESA.OCUPADA,
+    )
+  })
+
+  it('exclui pedido vazio de balcao', async () => {
+    const ambiente = await prepararAmbientePedidos()
+    encerrarBanco = ambiente.encerrar
+
+    const pedido = ambiente.criarPedidoBalcao()
+    ambiente.excluirPedido({ pedidoId: pedido.id })
+
+    expect(ambiente.repositorioPedido.buscarPorId(pedido.id)).toBeNull()
+  })
+
   it('copia preco do produto no item', async () => {
     const ambiente = await prepararAmbientePedidos()
     encerrarBanco = ambiente.encerrar

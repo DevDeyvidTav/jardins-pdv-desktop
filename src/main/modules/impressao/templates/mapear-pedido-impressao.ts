@@ -163,11 +163,12 @@ export function mapearPedidoParaComanda(
   mesa: Mesa | null,
   consultarSetorCategoria?: ConsultarSetorCategoriaProduto,
   setorFiltro?: SetorComanda,
+  destaque?: string | null,
 ): DocumentoComandaImpressao {
   const pedido = resumo.pedido
-  const itens = mapearItensPedidoParaImpressao(resumo, consultarSetorCategoria).filter(
-    (item) => !setorFiltro || item.setor === setorFiltro,
-  )
+  const itens = mapearItensPedidoParaImpressao(resumo, consultarSetorCategoria)
+    .filter((item) => !setorFiltro || item.setor === setorFiltro)
+    .map((item) => (destaque ? { ...item, destaque } : item))
   const itensAtivos = itens.filter((item) => !item.cancelado)
   const soPizza =
     itensAtivos.length > 0 &&

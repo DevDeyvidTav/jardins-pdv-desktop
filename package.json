@@ -10,6 +10,7 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
+    "test:electron": "node scripts/test-electron.js",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
     "rebuild:native": "node scripts/rebuild-better-sqlite3-electron.js",

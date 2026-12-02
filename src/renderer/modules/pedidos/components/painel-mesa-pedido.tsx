@@ -391,6 +391,17 @@ export function PainelMesaPedido({
               variant="tabela"
               editavel={resumoPedido.pedido.status === 'ABERTO'}
             />
+            {pedidoSemItensAtivos &&
+            onExcluirPedido &&
+            resumoPedido.pedido.status === 'ABERTO' ? (
+              <p
+                className="painel-mesa-pedido__instrucao"
+                role="status"
+                data-testid="aviso-pedido-vazio"
+              >
+                Pedido sem itens. Clique em &quot;Excluir pedido&quot; para liberar a mesa.
+              </p>
+            ) : null}
           </div>
 
           <div className="painel-mesa-pedido__inferior">

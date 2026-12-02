@@ -7,6 +7,7 @@ import { DatabaseCompativel } from './adaptador-better-sqlite3'
 import { criarDatabaseNativo } from './better-sqlite3-native'
 import { criarBackupBanco, criarBackupBootSeNecessario, obterBackupMaisRecente } from './backup-banco'
 import { registrarErro, registrarInfo } from '../logging/logger'
+import { decidirLiberacaoTransacao } from './liberar-transacao'
 
 const CHAVE_VERSAO_MIGRACOES = 'schema_version'
 import type Database from 'better-sqlite3'
@@ -115,7 +116,19 @@ export function iniciarTransacao(conexao: ConexaoSqlite): void {
 }
 
 export function confirmarTransacao(conexao: ConexaoSqlite): void {
-  conexao.nativo.exec('COMMIT')
+  try {
+    conexao.nativo.exec('COMMIT')
+  } catch (erro) {
+    try {
+      if (conexao.nativo.inTransaction) {
+        conexao.nativo.exec('ROLLBACK')
+      }
+    } catch {
+      // O erro original do COMMIT segue para o chamador.
+    }
+    profundidadeTransacao = Math.max(0, profundidadeTransacao - 1)
+    throw erro
+  }
   profundidadeTransacao = Math.max(0, profundidadeTransacao - 1)
 }
 
@@ -133,6 +146,29 @@ export function reiniciarControleTransacao(): void {
   profundidadeTransacao = 0
 }
 
+/** Desfaz transação que ficou aberta depois de um erro, para o próximo fechamento não exigir reinício. */
+export function liberarTransacaoPresa(conexao: ConexaoSqlite, origem: string): boolean {
+  const decisao = decidirLiberacaoTransacao(
+    conexao.nativo.inTransaction,
+    profundidadeTransacao,
+  )
+  if (decisao === 'manter') {
+    return false
+  }
+
+  if (decisao === 'reverter') {
+    registrarErro('Transacao local ficou aberta e foi revertida', {
+      operacao: origem,
+    })
+    conexao.nativo.exec('ROLLBACK')
+  } else {
+    registrarInfo('Contador de transacao foi reiniciado', { operacao: origem })
+  }
+
+  profundidadeTransacao = 0
+  return true
+}
+
 /**
  * Executa `fn` dentro de BEGIN IMMEDIATE … COMMIT.
  * Rollback automático em qualquer erro.
@@ -141,6 +177,7 @@ export function executarEmTransacaoImediata<T>(
   conexao: ConexaoSqlite,
   fn: () => T,
 ): T {
+  liberarTransacaoPresa(conexao, 'banco.transacao')
   iniciarTransacaoImediata(conexao)
   try {
     const resultado = fn()

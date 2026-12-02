@@ -167,6 +167,26 @@ export function usePedidos(): UsePedidosResultado {
     setHistoricoPedidos(historico)
   }, [filtroHistoricoFormaPagamento, filtroHistoricoStatus])
 
+  const atualizarGradeAposFechamento = useCallback(async () => {
+    const [sessao, listaMesas, abertos, deliveries] = await Promise.all([
+      window.pdv.caixa.obterSessaoCaixaAberta(),
+      window.pdv.mesas.listarMesas(),
+      window.pdv.pedidos.listarPedidosAbertos(),
+      window.pdv.delivery.listarDeliveryAbertos(),
+    ])
+
+    setSessaoCaixa(sessao)
+    setMesas(listaMesas)
+    setPedidosAbertos(abertos)
+    setDeliveriesAbertos(deliveries)
+    setMesaSelecionada((atual) => {
+      if (!atual) {
+        return null
+      }
+      return listaMesas.find((mesa) => mesa.id === atual.id) ?? null
+    })
+  }, [])
+
   const carregarDados = useCallback(async () => {
     setCarregando(true)
     setErro(null)
@@ -679,6 +699,7 @@ export function usePedidos(): UsePedidosResultado {
           motivoCancelamento,
         })
         setResumoPedido(resumo)
+        await carregarDados()
         setSucesso(motivoCancelamento ? 'Item cancelado do pedido.' : 'Item removido do pedido.')
         return true
       } catch (causa) {
@@ -686,7 +707,7 @@ export function usePedidos(): UsePedidosResultado {
         return false
       }
     },
-    [resumoPedido],
+    [carregarDados, resumoPedido],
   )
 
   const aplicarDescontoPedido = useCallback(
@@ -751,7 +772,7 @@ export function usePedidos(): UsePedidosResultado {
       setResumoAgrupamento(null)
       setExibirFormularioItem(false)
       setMesaSelecionada(null)
-      await carregarDados()
+      await atualizarGradeAposFechamento()
       setAbaAtiva('mesas')
       setSucesso('Pedido excluido.')
       return true
@@ -759,7 +780,7 @@ export function usePedidos(): UsePedidosResultado {
       setErro(extrairMensagemErro(causa))
       return false
     }
-  }, [carregarDados, resumoPedido])
+  }, [atualizarGradeAposFechamento, resumoPedido])
 
   const registrarPagamento = useCallback(
     async (pagamento: PagamentoInformado): Promise<boolean> => {
@@ -776,7 +797,7 @@ export function usePedidos(): UsePedidosResultado {
           fiscalSolicitado: resumoPedido.pedido.fiscalSolicitado,
           fiscalCpfDestinatario: resumoPedido.pedido.fiscalCpfDestinatario,
         })
-        await carregarDados()
+        await atualizarGradeAposFechamento()
 
         if (resultado.valorRestanteCentavos === 0) {
           if (resumoPedido.pedido.fiscalSolicitado) {
@@ -803,7 +824,7 @@ export function usePedidos(): UsePedidosResultado {
         return false
       }
     },
-    [atualizarResumo, carregarDados, resumoPedido],
+    [atualizarGradeAposFechamento, atualizarResumo, resumoPedido],
   )
 
   const atualizarSolicitacaoFiscal = useCallback(
@@ -870,7 +891,7 @@ export function usePedidos(): UsePedidosResultado {
           fiscalSolicitado: resumoPedido.pedido.fiscalSolicitado,
           fiscalCpfDestinatario: resumoPedido.pedido.fiscalCpfDestinatario,
         })
-        await carregarDados()
+        await atualizarGradeAposFechamento()
 
         if (resultado.totais.valorRestanteCentavos === 0) {
           if (resumoPedido.pedido.fiscalSolicitado) {
@@ -894,7 +915,7 @@ export function usePedidos(): UsePedidosResultado {
         return false
       }
     },
-    [atualizarResumo, carregarDados, resumoPedido],
+    [atualizarGradeAposFechamento, atualizarResumo, resumoPedido],
   )
 
   const cancelarDivisaoConta = useCallback(

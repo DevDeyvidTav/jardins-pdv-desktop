@@ -52,6 +52,7 @@ export interface ItemDocumentoImpressao {
   nome: string
   detalhes: string[]
   observacao: string | null
+  destaque?: string | null
   precoUnitarioCentavos: number
   totalCentavos: number
   setor: SetorComanda
