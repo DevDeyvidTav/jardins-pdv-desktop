@@ -42,7 +42,6 @@ async function apiDisponivel(): Promise<boolean> {
 
 async function abrirAplicativo(diretorioDados: string) {
   return electron.launch({
-    headless: false,
     args: [executavelMain, `--user-data-dir=${diretorioDados}`],
     cwd: diretorioDesktop,
     env: {
@@ -174,32 +173,36 @@ test.describe('Demo NFC-e CNPJ (visual + Postgres Docker)', () => {
 
       const pedidoId = await obterPedidoIdFinalizado(janela)
 
-      let notaNoBanco: ReturnType<typeof consultarNotaFiscalNoDocker> = null
       await expect
         .poll(
           () => {
-            notaNoBanco = consultarNotaFiscalNoDocker(pedidoId)
+            const nota = consultarNotaFiscalNoDocker(pedidoId)
             return (
-              notaNoBanco?.status === 'AUTORIZADO' &&
-              notaNoBanco.fiscalCpfDestinatario === CNPJ_DIGITOS
+              nota?.status === 'AUTORIZADO' &&
+              nota.fiscalCpfDestinatario === CNPJ_DIGITOS
             )
           },
           { timeout: 90_000, intervals: [2_000, 3_000, 5_000] },
         )
         .toBe(true)
 
-      expect(notaNoBanco?.chaveAcesso?.length).toBeGreaterThanOrEqual(44)
+      const notaAutorizada = consultarNotaFiscalNoDocker(pedidoId)
+      expect(notaAutorizada).not.toBeNull()
+      if (!notaAutorizada) {
+        return
+      }
+      expect(notaAutorizada.chaveAcesso?.length).toBeGreaterThanOrEqual(44)
 
       // eslint-disable-next-line no-console
       console.log('\n--- Nota no Postgres (Docker) ---')
       // eslint-disable-next-line no-console
       console.log(`pedido_id: ${pedidoId}`)
       // eslint-disable-next-line no-console
-      console.log(`status: ${notaNoBanco?.status}`)
+      console.log(`status: ${notaAutorizada.status}`)
       // eslint-disable-next-line no-console
-      console.log(`cnpj_destinatario: ${notaNoBanco?.fiscalCpfDestinatario}`)
+      console.log(`cnpj_destinatario: ${notaAutorizada.fiscalCpfDestinatario}`)
       // eslint-disable-next-line no-console
-      console.log(`chave_acesso: ${notaNoBanco?.chaveAcesso}`)
+      console.log(`chave_acesso: ${notaAutorizada.chaveAcesso}`)
       // eslint-disable-next-line no-console
       console.log('Consulta: docker exec api-postgres-1 psql -U pdv -d pdv_jardins -c "SELECT status, chave_acesso FROM documento_fiscal ORDER BY criado_em DESC LIMIT 3"')
       // eslint-disable-next-line no-console
