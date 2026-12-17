@@ -13,6 +13,7 @@
     "test:electron": "node scripts/test-electron.js",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
+    "test:e2e:nfce-demo": "npm run build && playwright test nfce-cnpj-demo",
     "rebuild:native": "node scripts/rebuild-better-sqlite3-electron.js",
     "seed:apresentacao": "vitest run --config vitest.seed.config.ts",
     "seed:fiscal-produtos": "vitest run --config vitest.seed.config.ts tests/seed/preencher-fiscal-produtos.seed.ts",

@@ -145,6 +145,7 @@ export function PainelDivisaoConta({
             Pagar parte: <strong>{parteSelecionada.identificacao}</strong>
           </p>
           <FormularioPagamentoPedido
+            key={`parte-${parteSelecionada.id}-${parteSelecionada.valorRestanteCentavos}`}
             totalCentavos={parteSelecionada.valorRestanteCentavos}
             valorJaPagoCentavos={parteSelecionada.valorPagoCentavos}
             erroExterno={erroExterno}

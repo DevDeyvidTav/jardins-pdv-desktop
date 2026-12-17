@@ -794,8 +794,12 @@ export function usePedidos(): UsePedidosResultado {
           valorCentavos: pagamento.valorCentavos,
           valorRecebidoCentavos: pagamento.valorRecebidoCentavos,
           motivoCortesia: pagamento.motivoCortesia,
-          fiscalSolicitado: resumoPedido.pedido.fiscalSolicitado,
-          fiscalCpfDestinatario: resumoPedido.pedido.fiscalCpfDestinatario,
+          fiscalSolicitado:
+            pagamento.fiscalSolicitado ?? resumoPedido.pedido.fiscalSolicitado,
+          fiscalCpfDestinatario:
+            pagamento.fiscalCpfDestinatario !== undefined
+              ? pagamento.fiscalCpfDestinatario
+              : resumoPedido.pedido.fiscalCpfDestinatario,
         })
         await atualizarGradeAposFechamento()
 
@@ -888,8 +892,12 @@ export function usePedidos(): UsePedidosResultado {
           valorCentavos: pagamento.valorCentavos,
           valorRecebidoCentavos: pagamento.valorRecebidoCentavos,
           motivoCortesia: pagamento.motivoCortesia,
-          fiscalSolicitado: resumoPedido.pedido.fiscalSolicitado,
-          fiscalCpfDestinatario: resumoPedido.pedido.fiscalCpfDestinatario,
+          fiscalSolicitado:
+            pagamento.fiscalSolicitado ?? resumoPedido.pedido.fiscalSolicitado,
+          fiscalCpfDestinatario:
+            pagamento.fiscalCpfDestinatario !== undefined
+              ? pagamento.fiscalCpfDestinatario
+              : resumoPedido.pedido.fiscalCpfDestinatario,
         })
         await atualizarGradeAposFechamento()
 

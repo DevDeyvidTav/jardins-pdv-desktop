@@ -94,6 +94,9 @@ export interface PagamentoInformado {
   valorRecebidoCentavos?: number
   /** Motivo obrigatorio quando formaPagamento for CORTESIA. */
   motivoCortesia?: string
+  /** Estado fiscal no momento do confirmar (evita resumo desatualizado apos digitar CNPJ). */
+  fiscalSolicitado?: boolean
+  fiscalCpfDestinatario?: string | null
 }
 
 export interface RegistrarPagamentoPedidoEntrada {

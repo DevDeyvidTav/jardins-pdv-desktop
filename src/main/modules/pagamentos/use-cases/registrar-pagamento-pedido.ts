@@ -185,7 +185,10 @@ export function criarRegistrarPagamentoPedido(
           entrada.fiscalCpfDestinatario === undefined
             ? pedido.fiscalCpfDestinatario
             : entrada.fiscalCpfDestinatario
-        if (entrada.fiscalSolicitado !== undefined) {
+        if (
+          entrada.fiscalSolicitado !== undefined ||
+          entrada.fiscalCpfDestinatario !== undefined
+        ) {
           const documento = resolverDocumentoNota(fiscalCpfDestinatario)
           if (!documento.ok) {
             throw new ErroPedidos(CODIGOS_ERRO_PEDIDOS.ENTRADA_INVALIDA, documento.motivo)

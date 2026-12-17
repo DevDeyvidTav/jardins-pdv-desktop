@@ -733,6 +733,7 @@ export function PainelMesaPedido({
               />
             ) : (
               <FormularioPagamentoPedido
+                key={`pagamento-${resumoPedido.pedido.id}-${resumoPedido.pedido.valorRestanteCentavos}`}
                 totalCentavos={resumoPedido.pedido.valorRestanteCentavos}
                 valorJaPagoCentavos={resumoPedido.pedido.valorPagoCentavos}
                 erroExterno={erroPagamento}

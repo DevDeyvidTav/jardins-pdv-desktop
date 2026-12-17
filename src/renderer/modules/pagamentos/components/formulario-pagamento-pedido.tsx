@@ -57,27 +57,20 @@ export function FormularioPagamentoPedido({
   const [motivoCortesia, setMotivoCortesia] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [nfceSolicitada, setNfceSolicitada] = useState(Boolean(fiscal?.solicitado))
   const [cpfLocal, setCpfLocal] = useState(mascararCpfCnpj(fiscal?.cpf ?? ''))
   const [documentoTocado, setDocumentoTocado] = useState(false)
   const situacaoDocumento = situacaoDocumentoNota(cpfLocal)
   const documentoPendente =
-    Boolean(fiscal?.solicitado) &&
+    nfceSolicitada &&
     (situacaoDocumento === 'incompleto' || situacaoDocumento === 'invalido')
   const mostrarAvisoDocumento =
     documentoPendente && (documentoTocado || situacaoDocumento === 'invalido')
-
-  useEffect(() => {
-    setCpfLocal(mascararCpfCnpj(fiscal?.cpf ?? ''))
-  }, [fiscal?.cpf])
 
   const formas = permitirTalao
     ? [...FORMAS_BASE.slice(0, 5), FORMA_PAGAMENTO.TALAO, FORMA_PAGAMENTO.CORTESIA]
     : FORMAS_BASE
   const ehDinheiro = formaPagamento === FORMA_PAGAMENTO.DINHEIRO
-
-  useEffect(() => {
-    setValor(formatarCentavosParaInput(totalCentavos))
-  }, [totalCentavos])
 
   useEffect(() => {
     if (!permitirTalao && formaPagamento === FORMA_PAGAMENTO.TALAO) {
@@ -138,6 +131,14 @@ export function FormularioPagamentoPedido({
           formaPagamento === FORMA_PAGAMENTO.CORTESIA
             ? motivoCortesia.trim()
             : undefined,
+        fiscalSolicitado: nfceSolicitada,
+        fiscalCpfDestinatario: nfceSolicitada
+          ? situacaoDocumento === 'valido'
+            ? normalizarDocumentoNota(cpfLocal)
+            : situacaoDocumento === 'vazio'
+              ? null
+              : undefined
+          : null,
       })
 
       if (ok) {
@@ -222,34 +223,19 @@ export function FormularioPagamentoPedido({
             <input
               type="checkbox"
               data-testid="campo-emitir-nfce"
-              checked={fiscal.solicitado}
-              onChange={(evento) =>
-                fiscal.onChange(
-                  evento.target.checked,
-                  situacaoDocumento === 'valido'
-                    ? normalizarDocumentoNota(cpfLocal)
-                    : '',
-                )
-              }
+              checked={nfceSolicitada}
+              onChange={(evento) => setNfceSolicitada(evento.target.checked)}
               disabled={enviando}
             />
             Emitir NFC-e
           </label>
-          {fiscal.solicitado ? (
+          {nfceSolicitada ? (
             <input
               data-testid="campo-cpf-nfce"
               value={cpfLocal}
               onChange={(evento) => {
-                const mascarado = mascararCpfCnpj(evento.target.value)
-                setCpfLocal(mascarado)
+                setCpfLocal(mascararCpfCnpj(evento.target.value))
                 setErro(null)
-                // So envia ao pedido quando o documento esta vazio ou completo e valido.
-                // Enquanto digita (ex.: 11 digitos de um CNPJ) nao dispara erro; o envio
-                // do pagamento fica bloqueado ate o campo ficar valido ou vazio.
-                const situacao = situacaoDocumentoNota(mascarado)
-                if (situacao === 'vazio' || situacao === 'valido') {
-                  fiscal.onChange(true, normalizarDocumentoNota(mascarado))
-                }
               }}
               onBlur={() => setDocumentoTocado(true)}
               aria-invalid={mostrarAvisoDocumento}

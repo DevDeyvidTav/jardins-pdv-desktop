@@ -88,6 +88,39 @@ describe('pagamentos de pedido', () => {
     expect(ambiente.repositorioPagamento.listarPorPedido(pedido.id)).toHaveLength(1)
   })
 
+  it('persiste CNPJ do destinatario ao finalizar com NFC-e solicitada', async () => {
+    const ambiente = await prepararAmbientePedidos()
+    encerrar = ambiente.encerrar
+    ambiente.repositorioProduto.atualizar({
+      produtoId: ambiente.produto.id,
+      fiscalNcm: '22021000',
+      fiscalCfop: '5102',
+      fiscalIcmsOrigem: 0,
+      fiscalIcmsCsosn: '102',
+      fiscalPisCst: '07',
+      fiscalCofinsCst: '07',
+    })
+    const pedido = ambiente.criarPedidoMesa({ mesaId: ambiente.mesa.id })
+    ambiente.adicionarItemPedido({
+      pedidoId: pedido.id,
+      produtoId: ambiente.produto.id,
+      quantidade: 2,
+    })
+
+    ambiente.registrarPagamentoPedido({
+      pedidoId: pedido.id,
+      formaPagamento: FORMA_PAGAMENTO.PIX_MAQUINETA,
+      valorCentavos: 1200,
+      fiscalSolicitado: true,
+      fiscalCpfDestinatario: '11222333000181',
+    })
+
+    const salvo = ambiente.repositorioPedido.buscarPorId(pedido.id)
+    expect(salvo?.fiscalSolicitado).toBe(true)
+    expect(salvo?.fiscalCpfDestinatario).toBe('11222333000181')
+    expect(salvo?.status).toBe('FINALIZADO')
+  })
+
   it('registra recebido e troco em dinheiro sem inflar o caixa', async () => {
     const { ambiente, pedido } = await criarPedidoComItem()
     const resumo = ambiente.registrarPagamentoPedido({
